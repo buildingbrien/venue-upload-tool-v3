@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wedding Venue File Upload Tool</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            max-width: 900px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background: #f8fafc;
+            color: #334155;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        h1 { 
+            color: #1e293b; 
+            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 32px;
+            font-size: 16px;
+        }
+        .form-group { 
+            margin-bottom: 24px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 8px; 
+            font-weight: 600;
+            color: #374151;
+        }
+        input, select { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 2px solid #e2e8f0; 
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .radio-group {
+            display: flex;
+            gap: 24px;
+            margin-top: 8px;
+        }
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .radio-item input[type="radio"] {
+            width: auto;
+            margin: 0;
+        }
+        button { 
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white; 
+            padding: 14px 28px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        button:hover:not(:disabled) { 
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        button:disabled { 
+            background: #94a3b8; 
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .upload-area { 
+            border: 2px dashed #cbd5e1; 
+            padding: 48px 24px; 
+            text-align: center; 
+            margin: 24px 0;
+            border-radius: 12px;
+            background: #f8fafc;
+            transition: all 0.2s;
+        }
+        .upload-area:hover { 
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .upload-area.dragover {
+            border-color: #3b82f6;
+            background: #dbeafe;
+        }
+        .file-list { 
+            margin: 16px 0; 
+        }
+        .file-item { 
+            background: #f1f5f9; 
+            padding: 12px 16px; 
+            margin: 8px 0; 
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .message { 
+            margin: 20px 0; 
+            padding: 16px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        .error { 
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+        .success { 
+            background: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #bbf7d0;
+        }
+        .results {
+            margin-top: 24px;
+        }
+        .result-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+        .result-success {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+        .result-error {
+            border-color: #ef4444;
+            background: #fef2f2;
+        }
+        .url-link {
+            color: #3b82f6;
+            text-decoration: none;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .url-link:hover {
+            text-decoration: underline;
+        }
+        .config-section {
+            background: #f1f5f9;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+        .config-section h3 {
+            margin: 0 0 12px 0;
+            color: #1e293b;
+            font-size: 16px;
+        }
+        .config-input {
+            font-family: monospace;
+            font-size: 14px;
+        }
+        @media (max-width: 768px) {
+            body { padding: 12px; }
+            .container { padding: 20px; }
+            .radio-group { flex-direction: column; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="root"></div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [apiUrl, setApiUrl] = useState('');
+            const [venueName, setVenueName] = useState('');
+            const [fileType, setFileType] = useState('photos');
+            const [category, setCategory] = useState('');
+            const [files, setFiles] = useState([]);
+            const [uploading, setUploading] = useState(false);
+            const [message, setMessage] = useState('');
+            const [results, setResults] = useState([]);
+
+            // Load API URL from localStorage or use default
+            useEffect(() => {
+                const savedUrl = localStorage.getItem('apiUrl') || 'https://your-app-name.onrender.com/api';
+                setApiUrl(savedUrl);
+            }, []);
+
+            const handleApiUrlChange = (e) => {
+                const url = e.target.value;
+                setApiUrl(url);
+                localStorage.setItem('apiUrl', url);
+            };
+
+            const handleFileChange = (e) => {
+                setFiles(Array.from(e.target.files));
+            };
+
+            const handleDrop = (e) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+                const droppedFiles = Array.from(e.dataTransfer.files);
+                setFiles(droppedFiles);
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+                e.currentTarget.classList.add('dragover');
+            };
+
+            const handleDragLeave = (e) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+            };
+
+            const handleUpload = async () => {
+                if (!venueName.trim() || files.length === 0) {
+                    setMessage('Please enter venue name and select files');
+                    return;
+                }
+
+                if (!apiUrl.trim()) {
+                    setMessage('Please configure the API URL first');
+                    return;
+                }
+
+                setUploading(true);
+                setMessage('');
+                setResults([]);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('venueName', venueName);
+                    if (category) formData.append('category', category);
+                    files.forEach(file => formData.append('files', file));
+
+                    const response = await fetch(`${apiUrl}/upload/${fileType}`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': 'Bearer venue-upload-2024'
+                        },
+                        body: formData
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        setMessage(`✅ ${result.message}`);
+                        setResults(result.results || []);
+                        // Clear form on success
+                        setFiles([]);
+                        document.querySelector('input[type="file"]').value = '';
+                    } else {
+                        setMessage(`❌ Error: ${result.error || result.message || 'Upload failed'}`);
+                    }
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    setMessage(`❌ Error: ${error.message}. Check if your API URL is correct and the server is running.`);
+                } finally {
+                    setUploading(false);
+                }
+            };
+
+            return (
+                <div>
+                    <h1>Wedding Venue File Upload Tool</h1>
+                    <p className="subtitle">Upload venue photos, menus, and pricing documents to generate URLs for database entry</p>
+
+                    <div className="config-section">
+                        <h3>🔧 API Configuration</h3>
+                        <input 
+                            type="text" 
+                            value={apiUrl}
+                            onChange={handleApiUrlChange}
+                            placeholder="https://your-app-name.onrender.com/api"
+                            className="config-input"
+                        />
+                        <small style={{color: '#64748b', fontSize: '14px'}}>
+                            Enter your deployed backend URL (without trailing slash)
+                        </small>
+                    </div>
+
+                    <div className="form-group">
+                        <label>Venue Name *</label>
+                        <input 
+                            type="text" 
+                            value={venueName}
+                            onChange={(e) => setVenueName(e.target.value)}
+                            placeholder="Enter venue name (e.g., Grand Ballroom)"
+                            disabled={uploading}
+                        />
+                    </div>
+
+                    <div className="form-group">
+                        <label>File Type *</label>
+                        <div className="radio-group">
+                            <div className="radio-item">
+                                <input 
+                                    type="radio" 
+                                    id="photos" 
+                                    name="fileType" 
+                                    value="photos" 
+                                    checked={fileType === 'photos'}
+                                    onChange={(e) => setFileType(e.target.value)}
+                                    disabled={uploading}
+                                />
+                                <label htmlFor="photos">📸 Photos</label>
+                            </div>
+                            <div className="radio-item">
+                                <input 
+                                    type="radio" 
+                                    id="menus" 
+                                    name="fileType" 
+                                    value="menus" 
+                                    checked={fileType === 'menus'}
+                                    onChange={(e) => setFileType(e.target.value)}
+                                    disabled={uploading}
+                                />
+                                <label htmlFor="menus">🍽️ Menus</label>
+                            </div>
+                            <div className="radio-item">
+                                <input 
+                                    type="radio" 
+                                    id="pricing" 
+                                    name="fileType" 
+                                    value="pricing" 
+                                    checked={fileType === 'pricing'}
+                                    onChange={(e) => setFileType(e.target.value)}
+                                    disabled={uploading}
+                                />
+                                <label htmlFor="pricing">💰 Pricing</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    {fileType === 'photos' && (
+                        <div className="form-group">
+                            <label>Photo Category (Optional)</label>
+                            <input 
+                                type="text" 
+                                value={category}
+                                onChange={(e) => setCategory(e.target.value)}
+                                placeholder="e.g., exterior, interior, ceremony, reception"
+                                disabled={uploading}
+                            />
+                        </div>
+                    )}
+
+                    <div className="form-group">
+                        <label>Select Files *</label>
+                        <div 
+                            className="upload-area"
+                            onDrop={handleDrop}
+                            onDragOver={handleDragOver}
+                            onDragLeave={handleDragLeave}
+                        >
+                            <div style={{fontSize: '48px', marginBottom: '16px'}}>📁</div>
+                            <p>Drag and drop files here, or click to select</p>
+                            <input 
+                                type="file" 
+                                multiple 
+                                onChange={handleFileChange}
+                                disabled={uploading}
+                                accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                                style={{marginTop: '16px'}}
+                            />
+                            <p style={{fontSize: '14px', color: '#64748b', marginTop: '8px'}}>
+                                Supports: Images (JPG, PNG, WebP), Documents (PDF, DOC, DOCX, XLS, XLSX)
+                            </p>
+                        </div>
+                    </div>
+
+                    {files.length > 0 && (
+                        <div className="file-list">
+                            <strong>📋 Selected Files ({files.length}):</strong>
+                            {files.map((file, index) => (
+                                <div key={index} className="file-item">
+                                    <span>{file.name}</span>
+                                    <span style={{color: '#64748b', fontSize: '14px'}}>
+                                        {Math.round(file.size / 1024)} KB
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    <button 
+                        onClick={handleUpload} 
+                        disabled={uploading || !venueName.trim() || files.length === 0 || !apiUrl.trim()}
+                    >
+                        {uploading ? '⏳ Uploading...' : `🚀 Upload ${files.length} File${files.length !== 1 ? 's' : ''}`}
+                    </button>
+
+                    {message && (
+                        <div className={`message ${message.includes('❌') ? 'error' : 'success'}`}>
+                            {message}
+                        </div>
+                    )}
+
+                    {results.length > 0 && (
+                        <div className="results">
+                            <h3>📊 Upload Results:</h3>
+                            {results.map((result, index) => (
+                                <div key={index} className={`result-item ${result.success ? 'result-success' : 'result-error'}`}>
+                                    <div style={{fontWeight: '600', marginBottom: '8px'}}>
+                                        {result.success ? '✅' : '❌'} {result.originalName}
+                                    </div>
+                                    {result.success ? (
+                                        <div>
+                                            <div style={{marginBottom: '8px'}}>
+                                                <strong>Size:</strong> {result.formattedSize} | 
+                                                <strong> Category:</strong> {result.category || 'general'}
+                                            </div>
+                                            <div>
+                                                <strong>URL:</strong> <br/>
+                                                <a href={result.url} target="_blank" rel="noopener noreferrer" className="url-link">
+                                                    {result.url}
+                                                </a>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div style={{color: '#dc2626'}}>
+                                            <strong>Error:</strong> {result.error}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
+
